@@ -16,6 +16,11 @@ matchedfilter CPU path: short blocks and tapered templates, so it is in the chec
 stock-identical. Since 5ddb6e7 its template cache is memory-mapped and shared between concurrent
 jobs: the measured footprint is 0.52 GB per job, down from 1.55 GB.
 
+**Follow-up (19 Nov):** `docs/gpushare-results.md` runs the same MLX code on MLX's CPU device:
+- C8 manages 363 jobs/h against G8's 979, so the GPU accounts for 2.70× per Mac.
+- A repeat G8 (979 jobs/h) agrees with the 981 below.
+- With criterion B accepted, G8 ties F8 (976), the best CPU-only path.
+
 ## 1. Results
 
 | config | slots | jobs/h | vs S8 | median job wall (min–max) | CPU-s/job | cores used | output |

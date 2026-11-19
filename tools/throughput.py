@@ -42,8 +42,12 @@ import time
 #   mffast: 0.51-0.52 GB measured (proc_pid_rusage lifetime max) with the memory-mapped cache,
 #   which concurrent jobs share; it was 1.55 GB when each job read its own copy.
 # Shared page-cached template files are added once per configuration that uses them.
-FOOT_EST_GB = {'stock': 0.5, 'mfinspiral': 0.8, 'mffast': 0.6, 'mlx': 1.0, 'dummy': 0.05}
-SHARED_GB = {'mlx': 1.8, 'mffast': 1.1}     # MLX band cache 1.77 GB; mf_fast npz 1.07 GB
+#   mlxcpu (MLX on its CPU device): no measurement yet at B8; 2.4 GB is the max RSS of the
+#   9 Nov CPU-device run at B16. Sessions pass a measured value with --foot-est mlxcpu=GB.
+FOOT_EST_GB = {'stock': 0.5, 'mfinspiral': 0.8, 'mffast': 0.6, 'mlx': 1.0, 'mlxcpu': 2.4,
+               'dummy': 0.05}
+# shared page-cached template files, counted once per file (both MLX devices read the same one)
+SHARED_GB = {'mlx': ('mlx-cache', 1.8), 'mlxcpu': ('mlx-cache', 1.8), 'mffast': ('mf-npz', 1.1)}
 MARGIN_GB = 3.0
 PERF = {'search/run_time', 'search/setup_time_fraction',
         'search/templates_per_core', 'search/filter_rate_per_core'}
@@ -142,10 +146,15 @@ def cmd_run(a):
     for s in a.slot:
         typ, count, cmd_t = s.split(':', 2)
         slots += [(typ, cmd_t)] * int(count)
-    need = (sum(FOOT_EST_GB[t] for t, _ in slots) + MARGIN_GB
-            + sum(SHARED_GB.get(t, 0) for t in set(t for t, _ in slots)))
+    foot = dict(FOOT_EST_GB)
+    for kv in a.foot_est or []:
+        k, v = kv.split('=')
+        foot[k] = float(v)
+    need = (sum(foot[t] for t, _ in slots) + MARGIN_GB
+            + sum(dict(SHARED_GB[t] for t in set(t for t, _ in slots) if t in SHARED_GB).values()))
     avail = available_gb()
     meta = dict(config=a.config, slots=[t for t, _ in slots], specs=a.slot, warmup=a.warmup,
+                foot_est={t: foot[t] for t, _ in slots},
                 window=a.window, stagger=a.stagger, need_gb=need, avail_gb=avail,
                 env={k: os.environ.get(k) for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS',
                                                     'VECLIB_MAXIMUM_THREADS', 'MKL_NUM_THREADS',
@@ -398,7 +407,8 @@ def cmd_selftest(a):
     os.makedirs(sess, exist_ok=True)
     job = '%s -c "import time; time.sleep(2); open(\'{out}.done\', \'w\')"' % sys.executable
     ns = argparse.Namespace(config='S8', out=d, warmup=4, window=20, stagger=0.5,
-                            slot=['dummy:2:' + job], slot_summary=None, no_preflight=False)
+                            slot=['dummy:2:' + job], slot_summary=None, no_preflight=False,
+                            foot_est=None)
     rc = cmd_run(ns)
     assert rc == 0, rc
     r = summarise_config(d)
@@ -431,6 +441,7 @@ def main():
     r.add_argument('--stagger', type=float, default=5)
     r.add_argument('--slot', action='append', required=True, help="TYPE:COUNT:COMMAND with {out}")
     r.add_argument('--no-preflight', action='store_true')
+    r.add_argument('--foot-est', action='append', help="TYPE=GB: override a per-job footprint estimate")
     v = sub.add_parser('verify')
     v.add_argument('dir')
     v.add_argument('ref', nargs='+', help='TYPE=REFERENCE.hdf')
