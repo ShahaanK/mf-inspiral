@@ -136,7 +136,7 @@ class TemplateCache(object):
     ``TemplateCache.load``; then ``set_psds`` computes sigma^2 for the job.
 
     The padding decision (``pad`` or ``pad_fallback`` per template) is made at
-    build time: from ``measured`` (bank row -> measured cut-off error at ``pad``,
+    build time: from ``pads`` (bank row -> padding in s) when given, else from ``measured`` (bank row -> measured cut-off error at ``pad``,
     tools/cutoff_errors.py) when given, otherwise from the data-independent
     estimate sqrt(sigma_tail^2 / sigma^2) on the build job's PSDs, scaled by
     CUTOFF_RATIO. A saved cache keeps its build's decisions.
@@ -151,14 +151,15 @@ class TemplateCache(object):
     @classmethod
     def build(cls, bank, frontend, bank_file, n=65536, pad=2.0, pad_fallback=4.0,
               taper_low=4.0, taper_high=4.0, indices=None, measured=None, fit_only=False,
-              log=None):
+              log=None, pads=None):
         fe = frontend
         c = cls()
         c.n, c.tlen, c.delta_f = int(n), fe.tlen, fe.delta_f
         c.kmin, c.kmax, c.flow, c.sample_rate = fe.kmin, fe.kmax, fe.flow, fe.sample_rate
         c.taper_low, c.taper_high = taper_low, taper_high
         c.pad_base, c.pad_fallback = pad, pad_fallback
-        c.switch_rule = 'measured' if measured is not None else 'estimate'
+        c.switch_rule = ('table' if pads is not None else
+                         'measured' if measured is not None else 'estimate')
         c.bank_file = bank_file
         N, fs = fe.tlen, fe.sample_rate
         c.rows = numpy.array(list(range(len(bank)) if indices is None else indices),
@@ -197,10 +198,13 @@ class TemplateCache(object):
                 approximant=bank.approximant(ti), mass1=row['mass1'], mass2=row['mass2'],
                 spin1z=row['spin1z'], spin2z=row['spin2z'], f_lower=fe.flow)
             tm['duration'] += time.perf_counter() - t
-            for trial in (pad, pad_fallback):
+            trials = (pads[int(ti)],) if pads is not None else (pad, pad_fallback)
+            for trial in trials:
                 L = int(math.ceil((chirp + trial) * fs))
                 R = int(math.ceil(trial * fs))
                 used = trial
+                if pads is not None:
+                    break                   # padding chosen per template (pads table)
                 if measured is not None:
                     over = measured[int(ti)] > CUTOFF_BUDGET
                 else:

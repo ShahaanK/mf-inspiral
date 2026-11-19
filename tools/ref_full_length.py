@@ -7,7 +7,8 @@ full length, as mf_inspiral's validated MFControl does, with PyCBC's symmetric
 rule and cross-segment findchirp clustering. Short blocks must reproduce this
 within 1e-5 (check A, docs/design-fast.md §2).
 
-Usage: ref_full_length.py OUT.hdf [--timing-json T.json]   (C3 job)
+Usage: ref_full_length.py OUT.hdf [--timing-json T.json] [--bank B --low-frequency-cutoff F
+       --threshold T --taper-low D --taper-high D]   (C3 job)
 """
 import argparse
 import json
@@ -44,11 +45,16 @@ def main():
     p.add_argument('--timing-json')
     p.add_argument('--taper-low', type=float, default=4.0)
     p.add_argument('--taper-high', type=float, default=4.0)
+    p.add_argument('--bank', default=S + '/bank.hdf')
+    p.add_argument('--low-frequency-cutoff', type=float, default=None,
+                   help="as mf_fast's option (default: the c3 preset's 20 Hz)")
+    p.add_argument('--threshold', type=float, default=3.8)
     a = p.parse_args()
     t0 = time.time()
     fe = FrontEnd(S + '/H-H1_LOSC_CLN_4_V1-1186740069-3584.gwf', 'H1:LOSC-STRAIN',
-                  S + '/bank.hdf', 1186740108, 1186741908, 1186740140, 1186741892)
-    bank = waveform.FilterBank(S + '/bank.hdf', fe.flen, fe.delta_f,
+                  a.bank, 1186740108, 1186741908, 1186740140, 1186741892,
+                  low_frequency_cutoff=a.low_frequency_cutoff)
+    bank = waveform.FilterBank(a.bank, fe.flen, fe.delta_f,
                                low_frequency_cutoff=None, dtype=complex64,
                                out=zeros(fe.tlen, dtype=complex64))
     N, bs = fe.tlen, 2048
@@ -75,7 +81,7 @@ def main():
             sig = sigmasq(Hf, seg.psd, fe.kmin, fe.kmax, fe.delta_f)
             norm = 4.0 * fe.delta_f / math.sqrt(sig)
             an = seg.analyze
-            idx, val = filt.run(binsize=bs, threshold=3.8 / norm, window=(an.start, an.stop),
+            idx, val = filt.run(binsize=bs, threshold=a.threshold / norm, window=(an.start, an.stop),
                                 data=(s, 1), raw=True)
             index, value = idx[0, 0], val[0, 0]
             keep = symmetric_cluster(index, value, len(index))

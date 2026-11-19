@@ -49,8 +49,13 @@ class FrontEnd(object):
     """
 
     def __init__(self, frame_file, channel, bank_file, gps_start, gps_end,
-                 trig_start=None, trig_end=None, preset='c3', block_series=True):
-        p = PRESETS[preset]
+                 trig_start=None, trig_end=None, preset='c3', block_series=True,
+                 low_frequency_cutoff=None):
+        p = dict(PRESETS[preset])
+        if low_frequency_cutoff is not None:
+            # as stock's --low-frequency-cutoff: PSD estimation and inverse-spectrum
+            # truncation, and the filter band [kmin, kmax) the data are kept on
+            p['low_frequency_cutoff'] = float(low_frequency_cutoff)
         self.flow = float(p['low_frequency_cutoff'])
         self.sample_rate = int(p['sample_rate'])
         self.gps_start = int(gps_start)

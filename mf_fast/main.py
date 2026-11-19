@@ -53,6 +53,11 @@ def build_parser():
                    help="mlx backend: MLX buffer-cache limit.")
     p.add_argument('--memory-limit-mb', type=int, default=4096,
                    help="mlx backend: MLX memory limit.")
+    p.add_argument('--low-frequency-cutoff', type=float, default=None,
+                   help="Filter low-frequency cutoff in Hz, as stock's option (default: the "
+                        "preset's, 20 Hz for c3). The bank's f_lower should match it.")
+    p.add_argument('--pad-table',
+                   help="JSON {bank row: padding s}: per-template padding, no switch rule.")
     p.add_argument('--block-length', type=int, default=65536)
     p.add_argument('--pad', type=float, default=2.0)
     p.add_argument('--pad-fallback', type=float, default=4.0)
@@ -90,7 +95,7 @@ def main(argv=None):
         a.device, matchedfilter.backend())
     fe = FrontEnd(a.frame_file, a.channel, a.bank, a.gps_start, a.gps_end,
                   a.trig_start, a.trig_end, preset=a.conditioning,
-                  block_series=a.backend != 'mlx')
+                  block_series=a.backend != 'mlx', low_frequency_cutoff=a.low_frequency_cutoff)
     tim['front_end'] = time.time() - t0
     if a.backend == 'mlx':
         return run_mlx(a, fe, tim, t0, log)
@@ -113,10 +118,14 @@ def main(argv=None):
                 measured = {r['row']: r['pad%g' % a.pad]['max_rel'] for r in json.load(f)}
         bank = waveform.FilterBank(a.bank, fe.flen, fe.delta_f, low_frequency_cutoff=None,
                                    dtype=complex64, out=zeros(fe.tlen, dtype=complex64))
+        pads = None
+        if a.pad_table:
+            with open(a.pad_table) as f:
+                pads = {int(k): float(v) for k, v in json.load(f).items()}
         cache = TemplateCache.build(bank, fe, a.bank, n=a.block_length, pad=a.pad,
                                     pad_fallback=a.pad_fallback, taper_low=a.taper_low,
                                     taper_high=a.taper_high, measured=measured,
-                                    fit_only=a.fit_only, log=log)
+                                    fit_only=a.fit_only, log=log, pads=pads)
         if len(cache.skipped_rows):
             log("fit-only: skipped %d templates that don't fit n=%d", len(cache.skipped_rows),
                 a.block_length)
