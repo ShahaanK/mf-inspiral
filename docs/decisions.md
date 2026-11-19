@@ -29,5 +29,20 @@ decided, and its status in this repo.
 - the E-core runs;
 - Phase E.
 
-**Status (19 Nov):** decisions 2–4 are recorded but **not acted on until after the meeting on
-19 Nov 2026**. Decision 1 changes nothing in the code. Decision 5 continues current practice.
+**Status:** decisions 2–4 were held until after the meeting on 19 Nov 2026 and are **released as
+of 19 Nov 2026**. Decision 1 changes nothing in the code. Decision 5 continues current practice.
+
+## 19 Nov 2026
+
+1. **Pass criterion for the matchedfilter work is set at SNR 5.5.**
+   - **Pass:** every stock trigger with SNR ≥ 5.5 is found at the same time, within 1 sample,
+     with relative SNR difference ≤ 1e-3.
+   - **Check A** (against a full-length filter with the same templates) is still reported, but it
+     is not pass/fail.
+2. **The reference for that work** is stock pycbc_inspiral re-run with the same raised
+   low-frequency cutoff, on the same sub-bank, at threshold 5.5. It is not the original C3
+   reference.
+3. **The MLX path stays untapered at full length.** The taper only matters for short blocks.
+4. **When long templates are split in time,** the cost of recombining the pieces is measured as
+   part of the result.
+5. **Licence: not needed.**
