@@ -46,3 +46,13 @@ of 19 Nov 2026**. Decision 1 changes nothing in the code. Decision 5 continues c
 4. **When long templates are split in time,** the cost of recombining the pieces is measured as
    part of the result.
 5. **Licence: not needed.**
+
+## 19 Nov 2026, checkpoint 1 of the short-templates plan
+
+6. **Cutoff 35 Hz, with the 403 templates that fit 8,192-point blocks.** The 28 that don't fit
+   are left out (`docs/short-templates-step1.md`).
+7. **Short blocks use a 4 Hz roll-on below the cutoff.** Templates are generated from 31 Hz with
+   a half-Kaiser roll-on over [31, 35) Hz and no high-end taper. This replaces step 2's "no
+   taper", because untapered templates miss 1e-3 at any padding.
+   - The roll-on lies where the filter band is zero.
+   - In band, the templates are identical to stock's untapered ones.
