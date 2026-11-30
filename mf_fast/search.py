@@ -62,6 +62,50 @@ def segment_bins(index, value, starts, win_start, win_end, a0, binsize, nbins):
     return out_i, out_v
 
 
+def segment_bins_batch(index, value, starts, win_start, win_end, a0, binsize, nbins):
+    """segment_bins for every template of a batch at once, with the same result.
+
+    index/value: (nblk, nt, nbins_block). Returns (seg_index, value) of shape (nt, nbins).
+    Block windows tile the segment's bins without overlap, so each segment bin is written
+    by exactly one (block, bin) pair: a hit writes its lag and value, a miss writes the
+    -1 / 0 the per-template version leaves in place. Returns None if two blocks would
+    write the same bin (the caller then uses segment_bins per template).
+    """
+    g0 = (starts + win_start - a0) // binsize
+    nb = -(-(win_end - win_start) // binsize)
+    blk = numpy.repeat(numpy.arange(len(starts)), nb)
+    first = numpy.repeat(numpy.cumsum(nb) - nb, nb)
+    pos = numpy.arange(len(blk)) - first                  # bin within its block
+    tgt = numpy.repeat(g0, nb) + pos
+    if len(numpy.unique(tgt)) != len(tgt) or tgt.min() < 0 or tgt.max() >= nbins:
+        return None
+    bi = index[blk, :, pos]                               # (len(tgt), nt)
+    bv = value[blk, :, pos]
+    hit = bi >= 0
+    nt = index.shape[1]
+    out_i = numpy.full((nt, nbins), -1, numpy.int64)
+    out_v = numpy.zeros((nt, nbins), numpy.complex64)
+    out_i[:, tgt] = numpy.where(hit, starts[blk][:, None] + bi, -1).T
+    out_v[:, tgt] = numpy.where(hit, bv, numpy.complex64(0)).T
+    return out_i, out_v
+
+
+def symmetric_cluster_rows(index, value):
+    """mf_inspiral.control.symmetric_cluster applied to every row of (nt, nbins) arrays:
+    the same comparisons, elementwise, so the same result per row."""
+    above = index >= 0
+    n = index.shape[1]
+    if n == 1:
+        return above
+    mag = value.real * value.real + value.imag * value.imag
+    keep = above.copy()
+    keep[:, 0] &= mag[:, 0] > mag[:, 1]
+    keep[:, -1] &= mag[:, -1] > mag[:, -2]
+    if n > 2:
+        keep[:, 1:-1] &= (mag[:, 1:-1] > mag[:, :-2]) & (mag[:, 1:-1] >= mag[:, 2:])
+    return keep
+
+
 def run_blocks_ragged(filt, series, starts, ws, we, binsize, threshold):
     """run_blocks over blocks whose windows may differ in bin count.
 
@@ -203,10 +247,17 @@ class Search(object):
                 self.counts['pairs'] += len(starts) * len(batch)
                 self.counts['valid_samples'] += (an.stop - an.start) * len(batch)
                 t = time.perf_counter()
+                stitched = segment_bins_batch(idx, val, starts, ws, we, an.start, bs, nbins)
+                if stitched is not None:
+                    SI, SV = stitched
+                    KEEP = symmetric_cluster_rows(SI, SV)
                 for k, j in enumerate(batch):
-                    si, sv = segment_bins(idx[:, k], val[:, k], starts, ws, we, an.start,
-                                          bs, nbins)
-                    keep = symmetric_cluster(si, sv, nbins)
+                    if stitched is not None:
+                        si, sv, keep = SI[k], SV[k], KEEP[k]
+                    else:
+                        si, sv = segment_bins(idx[:, k], val[:, k], starts, ws, we, an.start,
+                                              bs, nbins)
+                        keep = symmetric_cluster(si, sv, nbins)
                     if keep.any():
                         # time_index as stock: samples from gps_start
                         found[j].append((seg.seg_slice.start + si[keep], sv[keep],

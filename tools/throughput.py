@@ -44,10 +44,14 @@ import time
 # Shared page-cached template files are added once per configuration that uses them.
 #   mlxcpu (MLX on its CPU device): no measurement yet at B8; 2.4 GB is the max RSS of the
 #   9 Nov CPU-device run at B16. Sessions pass a measured value with --foot-est mlxcpu=GB.
+#   Short templates (35 Hz sub-bank, n = 8192, session 20261130-142238-short-step4, peak footprint
+#   0.37-0.39 GB): hcpu = hierarchical on the CPU, gpeak / cpeak = peak mode on the GPU / CPU.
+#   Stock on that sub-bank measured 0.54 GB; sessions pass --foot-est stock=0.6.
 FOOT_EST_GB = {'stock': 0.5, 'mfinspiral': 0.8, 'mffast': 0.6, 'mlx': 1.0, 'mlxcpu': 2.4,
-               'dummy': 0.05}
+               'hcpu': 0.5, 'gpeak': 0.5, 'cpeak': 0.5, 'dummy': 0.05}
 # shared page-cached template files, counted once per file (both MLX devices read the same one)
-SHARED_GB = {'mlx': ('mlx-cache', 1.8), 'mlxcpu': ('mlx-cache', 1.8), 'mffast': ('mf-npz', 1.1)}
+SHARED_GB = {'mlx': ('mlx-cache', 1.8), 'mlxcpu': ('mlx-cache', 1.8), 'mffast': ('mf-npz', 1.1),
+             'hcpu': ('npz-8192', 0.8), 'gpeak': ('npz-8192', 0.8), 'cpeak': ('npz-8192', 0.8)}
 MARGIN_GB = 3.0
 PERF = {'search/run_time', 'search/setup_time_fraction',
         'search/templates_per_core', 'search/filter_rate_per_core'}

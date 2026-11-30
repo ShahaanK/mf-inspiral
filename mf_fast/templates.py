@@ -254,8 +254,17 @@ class TemplateCache(object):
     def set_psds(self, psds):
         """sigma^2 of every template against every segment PSD of this job."""
         t = time.perf_counter()
-        self.sigmasq = numpy.array([[sigmasq_from_power(pw, p, self.kmin, self.delta_f)
-                                     for p in psds] for pw in self.power])
+        # The same arithmetic as sigmasq_from_power, bit for bit: each PSD's band is
+        # converted to float64 once per job (not once per template), and each template's
+        # power once (not once per segment). Same float64 division, same numpy.sum.
+        bands = [p.numpy()[self.kmin:self.kmax].astype(numpy.float64) for p in psds]
+        out = numpy.empty((len(self.power), len(psds)))
+        for j, pw in enumerate(self.power):
+            pw64 = pw.astype(numpy.float64)
+            n = len(pw64)
+            for s, b in enumerate(bands):
+                out[j, s] = 4.0 * self.delta_f * float(numpy.sum(pw64 / b[:n]))
+        self.sigmasq = out
         self.sigmasq_time = time.perf_counter() - t
 
     def save(self, path):
