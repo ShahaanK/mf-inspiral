@@ -9,6 +9,7 @@ symmetric rule is applied; triggers are then clustered across segments per
 template with PyCBC's findchirp_cluster_over_window.
 """
 
+import os
 import time
 
 import numpy
@@ -83,20 +84,41 @@ def run_blocks_ragged(filt, series, starts, ws, we, binsize, threshold):
     return out_i, out_v
 
 
+def _jsonable(x):
+    """Tuples, numpy scalars and nested dicts as plain JSON types."""
+    if isinstance(x, dict):
+        return {str(k): _jsonable(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_jsonable(v) for v in x]
+    if isinstance(x, numpy.generic):
+        return x.item()
+    return x
+
+
 class Search(object):
     """Run the peak-only search over all segments for a template cache."""
 
     def __init__(self, frontend, cache, threshold=3.8, device='cpu',
-                 tmpl_batch=64, data_batch=0, binsize=2048, log=None):
+                 tmpl_batch=64, data_batch=0, binsize=2048, log=None,
+                 mode='peak', hier_snr=5.5, hier_fd=1e-2, hier_chain=None, hier_gates=None):
         self.fe, self.cache = frontend, cache
+        self.mode = mode                # 'peak': MatchedFilter; 'hier': HierarchicalFilter
+        self.hier_snr, self.hier_fd = float(hier_snr), float(hier_fd)
+        self.hier_chain = tuple(hier_chain) if hier_chain else None   # None: library chooses
+        # hier_gates: {batch key: {'chain': [...], 'thresholds': [...]}} from an earlier
+        # run's gate table; a batch found there skips the gate model (no simulation)
+        self.hier_gates = hier_gates or {}
+        self.hier = None                # hier mode: per-batch chain, refine rate, tier stats
         self.threshold = float(threshold)
         self.device = device
         self.tmpl_batch = int(tmpl_batch)
         self.data_batch = int(data_batch)        # 0: all of a segment's blocks per call
         self.binsize = int(binsize)
         self.log = log or (lambda *a: None)
-        self.timing = dict(scale=0.0, ingest=0.0, filter=0.0, stitch=0.0, cluster=0.0)
+        self.timing = dict(scale=0.0, ingest=0.0, filter=0.0, stitch=0.0, cluster=0.0,
+                           reference=0.0)
         self.counts = dict(pairs=0, valid_samples=0, calls=0)
+        self.gpu_timing = None          # with MF_GPU_TIMING=1: device time from matchedfilter
 
     def batches(self):
         """Template batches ordered by padding (R), then support, so a batch's
@@ -109,6 +131,34 @@ class Search(object):
             for i in range(0, len(group), self.tmpl_batch):
                 yield group[i:i + self.tmpl_batch]
 
+    def batch_key(self, batch):
+        """Gate-table key of a template batch: its bank rows."""
+        return ','.join(str(int(r)) for r in self.cache.rows[batch])
+
+    def _make_filter(self, n, ndata, batch):
+        if self.mode != 'hier':
+            return mf.MatchedFilter(n, ndata=ndata, ntemplates=len(batch), device=self.device)
+        t = time.perf_counter()
+        gate = self.hier_gates.get(self.batch_key(batch))
+        chain = tuple(gate['chain']) if gate else self.hier_chain
+        filt = mf.HierarchicalFilter(n, ndata=ndata, ntemplates=len(batch),
+                                     snr=self.hier_snr, fd=self.hier_fd, chain=chain,
+                                     device=self.device)
+        # The reference is set in both cases. With a loaded gate (pinned chain, explicit
+        # thresholds) it costs no simulation: the library takes only the per-tier band
+        # fractions from it, which scale the GPU's coarse templates as in calibration.
+        filt.set_reference(self.cache.reference_profile(batch, self.fe.psds))
+        if gate:
+            filt.set_coarse_threshold(gate['thresholds'])
+        self.timing['reference'] += time.perf_counter() - t
+        filt._mf_fast_batch = batch
+        return filt
+
+    def gate_table(self):
+        """The chain and thresholds each batch ran with, for --hier-gates-save."""
+        return {h['key']: dict(chain=h['config'], thresholds=h['thresholds'])
+                for h in (self.hier or [])}
+
     def run(self):
         fe, c, bs = self.fe, self.cache, self.binsize
         n = c.n
@@ -117,7 +167,7 @@ class Search(object):
         for s, seg in enumerate(fe.segments):
             an = seg.analyze
             nbins = -(-(an.stop - an.start) // bs)
-            for batch in self.batches():
+            for bi, batch in enumerate(self.batches()):
                 L, R = int(c.L[batch].max()), int(c.R[batch].max())
                 starts, ws, we, valid = block_layout(an, L, R, n, bs)
                 t = time.perf_counter()
@@ -127,11 +177,13 @@ class Search(object):
                 self.timing['scale'] += time.perf_counter() - t
                 nd = self.data_batch or len(starts)
                 key = (min(nd, len(starts)), len(batch))
+                if self.mode == 'hier':
+                    # one filter per batch: the gate is calibrated on the batch's own
+                    # reference profile, which must describe every template in it
+                    key = (bi,) + key
                 filt = filters.get(key)
                 if filt is None:
-                    filt = filters[key] = mf.MatchedFilter(n, ndata=key[0],
-                                                           ntemplates=len(batch),
-                                                           device=self.device)
+                    filt = filters[key] = self._make_filter(n, key[-2], batch)
                 t = time.perf_counter()
                 filt.set_templates(spectra)
                 self.timing['ingest'] += time.perf_counter() - t
@@ -162,6 +214,33 @@ class Search(object):
                                                     numpy.float32)))
                 self.timing['stitch'] += time.perf_counter() - t
             self.log("segment %d/%d done" % (s + 1, len(fe.segments)))
+        if self.mode == 'hier':
+            # thresholds and band fractions: matchedfilter's private resolved plan
+            # (_resolve(), 0.1.0a9), what both devices ran with
+            self.hier = [dict(batch=k[0], ndata=k[1], ntemplates=k[2],
+                              key=self.batch_key(f._mf_fast_batch),
+                              loaded=self.batch_key(f._mf_fast_batch) in self.hier_gates,
+                              config=[int(b) for b in f.config],
+                              thresholds=[float(x) for x in f._resolve().thresholds],
+                              fractions=_jsonable(f._resolve().fractions),
+                              refine_rate=float(f.refine_rate),
+                              pairs_refined=[int(x) for x in f.stats],
+                              # tier_stats is None on the GPU; work_counts() covers both
+                              work=_jsonable({k2: v for k2, v in f.work_counts().items()
+                                              if k2 != 'ident'}))
+                         for k, f in filters.items()]
+            pairs = sum(h['pairs_refined'][0] for h in self.hier)
+            refined = sum(h['pairs_refined'][1] for h in self.hier)
+            self.counts['hier_pairs'], self.counts['hier_refined'] = pairs, refined
+            self.log("hierarchical: refined %d of %d pairs (%.3g); chains %s" % (
+                refined, pairs, refined / max(pairs, 1),
+                sorted(set(tuple(h['config']) for h in self.hier))))
+        if os.environ.get('MF_GPU_TIMING') and self.device == 'gpu':
+            # matchedfilter's own device timing (Metal GPUStartTime/GPUEndTime per command
+            # buffer): the union of busy intervals, and the time per submission label
+            from matchedfilter import _gputime
+            busy, _, _ = _gputime.busy(clear=False)
+            self.gpu_timing = dict(device_busy_s=busy, by_label=_gputime.collect(clear=False))
         t = time.perf_counter()
         events = []
         for j in range(len(c.rows)):

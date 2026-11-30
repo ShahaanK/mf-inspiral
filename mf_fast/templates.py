@@ -311,6 +311,33 @@ class TemplateCache(object):
         """Bank rows that got the larger padding."""
         return self.rows[self.pad > self.pad_base]
 
+    def reference_profile(self, js, psds):
+        """Expected signal power per bin of the n-point block spectrum, |H|^2/S, for
+        HierarchicalFilter.set_reference.
+
+        Built from the full-band template power (``power``, full-length bins from
+        kmin) over the mean of the job's segment PSDs, summed into the n-point grid:
+        full bin i falls in block bin (i + r/2) // r, r = tlen / n, the nearest block
+        bin (both grids are transforms of the same complex positive-frequency
+        series). Each template's profile is normalised to unit total before
+        averaging, so every template in ``js`` counts equally; only the shape
+        matters to the gate.
+        """
+        r = self.tlen // self.n
+        S = numpy.mean([p.numpy()[self.kmin:self.kmax].astype(numpy.float64) for p in psds],
+                       axis=0)
+        out = numpy.zeros(self.n, numpy.float64)
+        b0, lead = divmod(self.kmin + r // 2, r)        # first block bin, its offset in it
+        for j in js:
+            x = numpy.asarray(self.power[j], dtype=numpy.float64) / S[:len(self.power[j])]
+            nb = -(-(lead + len(x)) // r)
+            buf = numpy.zeros(nb * r)
+            buf[lead:lead + len(x)] = x
+            q = buf.reshape(nb, r).sum(axis=1)
+            m = min(nb, self.n - b0)
+            out[b0:b0 + m] += q[:m] / q.sum()
+        return (out / len(js)).astype(numpy.float32)
+
     def block_scale(self, j, seg):
         """Real factor that makes matchedfilter's block output complex SNR.
 

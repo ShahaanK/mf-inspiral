@@ -39,8 +39,22 @@ def build_parser():
     p.add_argument('--output', required=True)
     p.add_argument('--conditioning', default='c3', choices=sorted(PRESETS))
     p.add_argument('--threshold', type=float, default=3.8)
-    p.add_argument('--mode', default='peak', choices=['peak'],
-                   help="Only 'peak' so far; 'hier' is Phase D.")
+    p.add_argument('--mode', default='peak', choices=['peak', 'hier'],
+                   help="matchedfilter backend: 'peak' (MatchedFilter, every pair filtered in "
+                        "full) or 'hier' (HierarchicalFilter: coarse gates, full filter only "
+                        "for pairs that pass; can dismiss real triggers, by design).")
+    p.add_argument('--hier-snr', type=float, default=5.5,
+                   help="hier: the signal strength the gate is calibrated for.")
+    p.add_argument('--hier-fd', type=float, default=1e-2,
+                   help="hier: the gate's modelled false-dismissal rate at --hier-snr.")
+    p.add_argument('--hier-chain',
+                   help="hier: pin the gate chain, comma-separated bands (e.g. 2048,4096). "
+                        "Default: the library prices every chain per batch and picks one.")
+    p.add_argument('--hier-gates-save',
+                   help="hier: write each batch's chain and gate thresholds (JSON) for later runs.")
+    p.add_argument('--hier-gates-load',
+                   help="hier: use a saved gate table: batches found there run with its chain "
+                        "and thresholds and skip the gate model; others are calibrated.")
     p.add_argument('--backend', default='matchedfilter', choices=['matchedfilter', 'mlx'])
     p.add_argument('--device', default='cpu',
                    help="matchedfilter backend: cpu or gpu.")
@@ -95,9 +109,12 @@ def main(argv=None):
         a.device, matchedfilter.backend())
     fe = FrontEnd(a.frame_file, a.channel, a.bank, a.gps_start, a.gps_end,
                   a.trig_start, a.trig_end, preset=a.conditioning,
-                  block_series=a.backend != 'mlx', low_frequency_cutoff=a.low_frequency_cutoff)
+                  block_series=a.backend != 'mlx', low_frequency_cutoff=a.low_frequency_cutoff,
+                  snr_threshold=a.threshold)
     tim['front_end'] = time.time() - t0
     if a.backend == 'mlx':
+        if a.mode != 'peak':
+            raise SystemExit("--mode %s needs --backend matchedfilter" % a.mode)
         return run_mlx(a, fe, tim, t0, log)
     if a.tmpl_batch is None:
         a.tmpl_batch = 64
@@ -143,10 +160,17 @@ def main(argv=None):
 
     t = time.time()
     search = Search(fe, cache, threshold=a.threshold, device=a.device,
-                    tmpl_batch=a.tmpl_batch, data_batch=a.data_batch, log=log)
+                    tmpl_batch=a.tmpl_batch, data_batch=a.data_batch, log=log,
+                    mode=a.mode, hier_snr=a.hier_snr, hier_fd=a.hier_fd,
+                    hier_chain=[int(b) for b in a.hier_chain.split(',')] if a.hier_chain else None,
+                    hier_gates=json.load(open(a.hier_gates_load)) if a.hier_gates_load else None)
     events = search.run()
     tim['search'] = time.time() - t
     tim.update({'search_' + k: v for k, v in search.timing.items()})
+    if a.hier_gates_save:
+        with open(a.hier_gates_save, 'w') as f:
+            json.dump(search.gate_table(), f, indent=1)
+        log("saved gate table for %d batches to %s", len(search.gate_table()), a.hier_gates_save)
 
     t = time.time()
     ntrig = write(a.output, a.channel[:2], events, cache, fe.gps_start, fe.sample_rate,
@@ -157,6 +181,7 @@ def main(argv=None):
     if a.timing_json:
         info = dict(timing=tim, counts=search.counts, triggers=ntrig,
                     fallback_rows=fb.tolist(), switch_rule=cache.switch_rule,
+                    gpu_timing=search.gpu_timing, hier=search.hier,
                     templates_used=len(cache.rows),
                     args=vars(a),
                     env={k: v for k, v in os.environ.items() if k.startswith(('MF_', 'OMP_'))},

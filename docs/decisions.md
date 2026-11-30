@@ -56,3 +56,26 @@ of 19 Nov 2026**. Decision 1 changes nothing in the code. Decision 5 continues c
    taper", because untapered templates miss 1e-3 at any padding.
    - The roll-on lies where the filter band is zero.
    - In band, the templates are identical to stock's untapered ones.
+
+## 19 Nov 2026 meeting (from the transcript; recorded 26 Nov 2026)
+
+The answers to the questions in the 19 Nov progress update.
+
+8. **Short templates only.** Long templates are out of scope: Alex has his own method for them.
+   - Raising the low-frequency cutoff, or keeping only high-mass templates, is fine. This answers
+     the cutoff question: **35 Hz stands.**
+   - Splitting templates in time (12 Nov, decision 3; 19 Nov, decision 4) is **no longer
+     planned.**
+9. **Report the short-template speed-up on both the CPU and the GPU.**
+10. **Per Mac, the GPU + CPU combination is the best result.** The advisor's words: "the
+    combination is the best thing, which makes sense".
+11. **Benchmark noise:** the Photos and Spotlight activity during G8 came from the advisor's own
+    login on empire; he will log out.
+12. **Next meeting: 30 Nov 2026, 5 PM, on Teams.** There is no meeting in Thanksgiving week.
+    Bring a draft of the slides:
+    - a 10-minute talk, at most 7 slides;
+    - covering the goal, what has been done, and benchmark results.
+
+**Not answered:**
+- the 1e-3 tolerance at SNR 5.5 (it stays as the working criterion);
+- the unit for the "N Macs could do X" projection.

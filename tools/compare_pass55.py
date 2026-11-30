@@ -11,6 +11,11 @@ A stock trigger with no match is a miss. It is a threshold-edge miss only if its
 within rtol (relative) of the threshold; every other miss is real.
 PASS = no real misses and every matched |dSNR|/SNR <= rtol.
 
+Also reported (not pass/fail), for hierarchical runs that dismiss by design: the share of
+stock triggers >= threshold kept, per stock-SNR band (--bands), and how many missed triggers
+still have a kept stock trigger from another template within --event-window seconds (the event
+survives clustering over templates even though that template's trigger is lost).
+
 Also reported (not pass/fail): NEW triggers with SNR >= threshold that have no stock trigger
 within 1 sample (classified the same way by their own SNR), and on matched triggers the
 relative sigma^2 difference and template_duration agreement, which check that both runs used
@@ -63,6 +68,11 @@ def main():
     p.add_argument('--rtol', type=float, default=1e-3)
     p.add_argument('--gps-start-time', type=float, default=1186740108)
     p.add_argument('--sample-rate', type=float, default=2048)
+    p.add_argument('--bands', default='5.5,6,8',
+                   help="Lower edges of the stock-SNR bands for the retention table.")
+    p.add_argument('--event-window', type=float, default=0.1,
+                   help="Seconds: a miss whose time has a kept trigger (any template) this close "
+                        "counts as event covered.")
     a = p.parse_args()
     A = load(a.stock, a.sample_rate, a.gps_start_time)
     B = load(a.new, a.sample_rate, a.gps_start_time)
@@ -100,6 +110,26 @@ def main():
         print("  %s miss: template_hash %d sample %d stock SNR %.6f"
               % ('edge' if edge(A['snr'][i]) else 'REAL', A['hash'][i], A['sample'][i], A['snr'][i]))
     ok &= not real
+
+    # retention per stock-SNR band, and event coverage of the misses (informational)
+    edges = [float(x) for x in a.bands.split(',')] + [numpy.inf]
+    print("\nretention by stock SNR (informational):")
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        inb = [i for i in sel if lo <= A['snr'][i] < hi]
+        kept = sum(i in m for i in inb)
+        print("  %5.1f-%-4s: kept %d of %d (%.2f%%)" % (lo, '' if hi == numpy.inf else '%g' % hi,
+              kept, len(inb), 100.0 * kept / max(1, len(inb))))
+    if miss:
+        w = int(round(a.event_window * a.sample_rate))
+        kept_samples = numpy.sort(A['sample'][numpy.array(sorted(m), dtype=int)]) if m else numpy.array([], int)
+        covered = 0
+        for i in miss:
+            s0 = A['sample'][i]
+            j = numpy.searchsorted(kept_samples, s0 - w)
+            covered += bool(j < len(kept_samples) and kept_samples[j] <= s0 + w)
+        print("  misses with a kept trigger (another template) within %g s: %d of %d; distinct "
+              "miss times (%g s apart): %d" % (a.event_window, covered, len(miss), a.event_window,
+              len(numpy.unique(A['sample'][miss] // max(w, 1)))))
 
     selb = numpy.nonzero(B['snr'] >= thr)[0]
     mb = match(B, index(A), selb)

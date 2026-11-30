@@ -50,7 +50,7 @@ class FrontEnd(object):
 
     def __init__(self, frame_file, channel, bank_file, gps_start, gps_end,
                  trig_start=None, trig_end=None, preset='c3', block_series=True,
-                 low_frequency_cutoff=None):
+                 low_frequency_cutoff=None, snr_threshold=3.8):
         p = dict(PRESETS[preset])
         if low_frequency_cutoff is not None:
             # as stock's --low-frequency-cutoff: PSD estimation and inverse-spectrum
@@ -68,7 +68,7 @@ class FrontEnd(object):
                 '--gps-start-time', str(gps_start), '--gps-end-time', str(gps_end),
                 '--trig-start-time', str(self.trig_start),
                 '--trig-end-time', str(self.trig_end), '--output', '/dev/null',
-                '--snr-threshold', '3.8', '--cluster-window', '1',
+                '--snr-threshold', str(float(snr_threshold)), '--cluster-window', '1',
                 '--cluster-function', 'symmetric', '--enable-bank-start-frequency']
         for k, v in p.items():
             flag = '--' + k.replace('_', '-')
