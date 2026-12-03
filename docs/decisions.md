@@ -79,3 +79,25 @@ The answers to the questions in the 19 Nov progress update.
 **Not answered:**
 - the 1e-3 tolerance at SNR 5.5 (it stays as the working criterion);
 - the unit for the "N Macs could do X" projection.
+
+## 30 Nov 2026 meeting (recorded 2 Dec 2026)
+
+13. **Report speed-ups on the filter step only.** Python start-up, data loading and PSD
+    estimation are once-per-job overhead and are left out of the headline speed-up.
+14. **Benchmark at 5,000 templates per job.**
+    - Draw random component masses within the current bank's range, with no overlap check.
+    - Scale the number of templates, not the amount of data.
+15. **Projections are in jobs per hour on the Mac mini,** optionally projected to 4 Mac Studios.
+16. **Stay in Python.**
+
+**Still open:**
+- hierarchical mode's trigger loss (2–3% of stock triggers at SNR 5.5–5.7);
+- the 1e-3 SNR tolerance at threshold 5.5;
+- reusing a gate table across data;
+- the 35 Hz cutoff.
+
+**Note on the pass criterion.** The advisor did not recognise the 19 Nov criterion (19 Nov,
+decisions 1–2: every stock trigger at SNR ≥ 5.5 within 1 sample, |ΔSNR|/SNR ≤ 1e-3, against stock
+re-run at the same cutoff). Treat it as a working choice, not an advisor decision, until he
+confirms it. Likewise, "35 Hz stands" in decision 8 was read from the 19 Nov transcript; the
+cutoff is open again.
