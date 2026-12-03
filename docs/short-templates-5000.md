@@ -205,7 +205,7 @@ against the same path run alone.
 |---|---|---|---|---|
 | G8: 8 GPU peak | **316** (measured) | 94 s (50–140) | 2.6 of 8 | 33 of 33 outputs bit-identical; 56 page-outs; `~/benchmark-runs/20261202-213409-s5000-step2/g8-rerun` |
 | H8: 8 hierarchical CPU | not run | — | — | **memory-bound at 5,000 templates:** 2.4 GB of private memory per job, so about 19 GB for 8 plus the 8.4 GB cache, beyond the 24 GB machine |
-| S8: 8 stock | **about 42, projected** | — | — | stock's 328.9 s single job × the per-Mac efficiency measured at 403 templates (0.478 = 385 jobs/h ÷ 8 × 3600 / 35.76 s). Measured S8 to follow. |
+| S8: 8 stock | **39** (measured, 25-minute window) | 744 s (733–762) | 6.7 of 8 | 24 of 24 outputs bit-identical; 443 page-outs, no swap reported; `~/benchmark-runs/20261202-213409-s5000-step2/s8`. The projection beforehand was about 42 (stock's 328.9 s single job × the 0.478 per-Mac efficiency measured at 403 templates). |
 
 - **At 5,000 templates, 8 GPU jobs are limited by the GPU, not the CPU.** Only 2.6 of 8 cores
   were busy, against 6.4 at 403 templates.
@@ -215,7 +215,9 @@ against the same path run alone.
 - **The first G8 attempt was skipped by the memory pre-flight.**
   - It counted the shared, file-backed 8.4 GB cache once per job.
   - The re-run counts it once; a GPU peak job's own peak footprint is 0.39 GB.
-- **Against the projected S8, 8 GPU peak jobs do about 7.5× the jobs per hour** (316 / 42). That
-  stays a projection until S8 is measured.
+- **Per Mac, 8 GPU peak jobs do 8.1× the jobs per hour of 8 stock jobs** (316 / 39, both
+  measured). The projection (42) was 8% high.
+- **Stock's per-Mac efficiency at 5,000 templates:** 39 / (8 × 3600 / 328.9 s) = 0.45, against
+  0.48 at 403 templates.
 - **Hierarchical CPU per Mac would need its batch filters released between batches.** Today a
   job keeps all 80 alive. That's a code change, not made.

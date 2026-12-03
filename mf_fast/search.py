@@ -128,6 +128,29 @@ def run_blocks_ragged(filt, series, starts, ws, we, binsize, threshold):
     return out_i, out_v
 
 
+def _time_layout_choice(timing):
+    """Time matchedfilter's coarse-layout measurement into timing['layout'].
+
+    On the GPU, hierarchical mode measures kernel layouts for its coarse stage
+    (_gpuhier._coarse_layout -> _coarse.stored_measured_choice), which repeats in every process
+    unless MF_COST_FILE keeps the choice. _gpuhier imports the function at call time, so
+    patching the module attribute times every call. The time is inside search_filter.
+    """
+    from matchedfilter import _coarse
+    orig = _coarse.stored_measured_choice
+    if getattr(orig, '_mf_fast_timed', False):
+        return
+
+    def timed(*args, **kwargs):
+        t = time.perf_counter()
+        try:
+            return orig(*args, **kwargs)
+        finally:
+            timing['layout'] += time.perf_counter() - t
+    timed._mf_fast_timed = True
+    _coarse.stored_measured_choice = timed
+
+
 def _jsonable(x):
     """Tuples, numpy scalars and nested dicts as plain JSON types."""
     if isinstance(x, dict):
@@ -160,7 +183,9 @@ class Search(object):
         self.binsize = int(binsize)
         self.log = log or (lambda *a: None)
         self.timing = dict(scale=0.0, ingest=0.0, filter=0.0, stitch=0.0, cluster=0.0,
-                           reference=0.0)
+                           reference=0.0, layout=0.0)
+        if mode == 'hier':
+            _time_layout_choice(self.timing)
         self.counts = dict(pairs=0, valid_samples=0, calls=0)
         self.gpu_timing = None          # with MF_GPU_TIMING=1: device time from matchedfilter
 
