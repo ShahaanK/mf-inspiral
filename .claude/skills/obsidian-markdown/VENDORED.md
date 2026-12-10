@@ -1,0 +1,1 @@
+Vendored from https://github.com/kepano/obsidian-skills (plugins/obsidian/skills), MIT licence (see LICENSE), copied unmodified on 2026-12-10. Also vendored: ../obsidian-bases, ../json-canvas. To update, download the repo again, review the diff, and replace the files.

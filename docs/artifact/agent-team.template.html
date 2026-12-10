@@ -1,0 +1,486 @@
+<title>mf-inspiral Agent Team</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: an instrument-log page. A chirp strip opens it, then numbered sections down one 1120px column; the graph and the team grid break wider. */
+:root {
+  --bg: #f5f7f9; --panel: #ffffff; --ink: #142032; --muted: #56657a; --rule: #d9e0e8;
+  --accent: #c8691c; --cobalt: #2f5da8;
+  --haiku: #0f8a7e; --sonnet: #2f5da8; --opus: #8a3f8f; --user: #c8691c;
+  --chip-bg: #eef2f6;
+  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1520; --panel: #142030; --ink: #e4eaf2; --muted: #9aa8bb; --rule: #26354a;
+  --accent: #e8913f; --cobalt: #7aa2e8; --haiku: #3cc2b4; --sonnet: #7aa2e8; --opus: #c886cc; --user: #e8913f;
+  --chip-bg: #1b293c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0d1520; --panel: #142030; --ink: #e4eaf2; --muted: #9aa8bb; --rule: #26354a;
+  --accent: #e8913f; --cobalt: #7aa2e8; --haiku: #3cc2b4; --sonnet: #7aa2e8; --opus: #c886cc; --user: #e8913f;
+  --chip-bg: #1b293c; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--cobalt) }
+code, .mono { font-family: var(--f-mono); font-size: .88em }
+code { background: var(--chip-bg); padding: .08em .35em; border-radius: 4px; overflow-wrap: anywhere }
+h1, h2, h3 { font-family: var(--f-display); line-height: 1.15; text-wrap: balance; margin: 0 }
+h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 600 }
+h3 { font-size: 1.15rem; font-weight: 600 }
+p { margin: 0; max-width: 68ch }
+.eyebrow { font: 500 .74rem/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted) }
+section { padding-block: 3.2rem; border-top: 1px solid var(--rule) }
+.sec-head { display: grid; gap: .6rem; margin-bottom: 1.8rem }
+.sec-head p { color: var(--muted) }
+
+/* hero */
+.hero { padding-block: 2.6rem 2.4rem; display: grid; gap: 1.4rem }
+.hero h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); font-weight: 700; letter-spacing: -.01em }
+.hero h1 span { color: var(--accent) }
+.lede { font-size: 1.12rem; max-width: 62ch }
+#chirp { width: 100%; height: 86px; display: block }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden }
+.stat { background: var(--panel); padding: .9rem 1rem; display: grid; gap: .15rem }
+.stat b { font: 600 1.9rem/1.1 var(--f-display); font-variant-numeric: tabular-nums }
+.stat span { color: var(--muted); font-size: .86rem }
+
+/* architecture */
+.arch { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 1rem; overflow-x: auto }
+.arch svg { display: block; min-width: 720px; width: 100%; height: auto }
+.arch text { font-family: var(--f-body); fill: var(--ink) }
+.arch .small { font-size: 11px; fill: var(--muted) }
+.arch .box { fill: var(--bg); stroke: var(--rule); stroke-width: 1.5 }
+.arch .flow { stroke: var(--muted); stroke-width: 1.4; fill: none }
+
+/* pieces table */
+.tbl { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel) }
+table { border-collapse: collapse; width: 100%; font-size: .93rem }
+th, td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--rule); vertical-align: top }
+th { font: 500 .74rem/1.2 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--chip-bg) }
+tr:last-child td { border-bottom: 0 }
+td:first-child { white-space: nowrap; font-weight: 600 }
+
+/* team */
+.tiers { display: grid; gap: 2rem }
+.tier-head { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; margin-bottom: .9rem }
+.tier-head p { color: var(--muted); font-size: .95rem }
+.badge { font: 600 .72rem/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; padding: .35rem .55rem; border-radius: 999px; color: var(--bg); white-space: nowrap }
+.b-haiku { background: var(--haiku) } .b-sonnet { background: var(--sonnet) } .b-opus { background: var(--opus) } .b-user { background: var(--user) }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem }
+.card { background: var(--panel); border: 1px solid var(--rule); border-top: 3px solid var(--tc); border-radius: 10px; padding: 1rem 1.1rem 1.1rem; display: grid; gap: .55rem; align-content: start; min-width: 0 }
+.card h3 { font-family: var(--f-mono); font-size: 1rem; font-weight: 500 }
+.card .goal { font-size: .95rem }
+.card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem .7rem; font-size: .86rem }
+.card dt { color: var(--muted); font: 500 .7rem/1.6 var(--f-mono); letter-spacing: .06em; text-transform: uppercase }
+.card dd { margin: 0; min-width: 0 }
+.t-haiku { --tc: var(--haiku) } .t-sonnet { --tc: var(--sonnet) } .t-opus { --tc: var(--opus) } .t-user { --tc: var(--user) }
+.manager { display: grid; grid-template-columns: 1fr; gap: .6rem; background: var(--panel); border: 1px solid var(--rule); border-left: 4px solid var(--user); border-radius: 10px; padding: 1.1rem 1.2rem; margin-bottom: 2rem }
+
+/* pipelines */
+.pipes { display: grid; gap: 1.1rem }
+.pipe { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem 1.1rem }
+.pipe h3 { margin-bottom: .7rem }
+.steps { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; list-style: none; margin: 0; padding: 0 }
+.steps li { display: flex; align-items: center; gap: .45rem; font-size: .88rem }
+.steps li:not(:last-child)::after { content: "→"; color: var(--muted) }
+.step { padding: .3rem .6rem; border-radius: 6px; background: var(--chip-bg); border: 1px solid var(--rule); white-space: nowrap }
+.step.gate { background: transparent; border: 1.5px dashed var(--user); color: var(--ink); font-weight: 600 }
+.step.h { border-color: var(--haiku) } .step.s { border-color: var(--sonnet) } .step.o { border-color: var(--opus) }
+
+/* graph */
+.graph-box { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden }
+.graph-tools { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; padding: .8rem 1rem; border-bottom: 1px solid var(--rule) }
+.graph-tools input { font: inherit; font-size: .92rem; padding: .45rem .7rem; border: 1px solid var(--rule); border-radius: 7px; background: var(--bg); color: var(--ink); min-width: 0; flex: 1 1 220px }
+.graph-tools input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.legend { display: flex; flex-wrap: wrap; gap: .3rem .8rem; font-size: .8rem; color: var(--muted) }
+.legend button { font: inherit; background: none; border: 0; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; padding: .1rem 0 }
+.legend button[aria-pressed="false"] { opacity: .35 }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block }
+.graph-area { position: relative; height: min(70vh, 620px); min-height: 380px }
+#graph { width: 100%; height: 100%; display: block; cursor: grab }
+.note-panel { position: absolute; left: 12px; bottom: 12px; max-width: min(420px, calc(100% - 24px)); background: var(--panel); border: 1px solid var(--rule); border-radius: 9px; padding: .7rem .85rem; font-size: .86rem; box-shadow: 0 6px 24px rgb(0 0 0 / .12); display: grid; gap: .25rem }
+.note-panel b { font-family: var(--f-mono); font-weight: 500 }
+.note-panel .meta { color: var(--muted); font: .74rem var(--f-mono) }
+
+/* build log */
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-left: 2px solid var(--rule) }
+.log li { position: relative; padding: 0 0 1.3rem 1.4rem; display: grid; gap: .25rem }
+.log li::before { content: ""; position: absolute; left: -7px; top: .45rem; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent) }
+.log .eyebrow { color: var(--accent) }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem 1.1rem; display: grid; gap: .5rem; align-content: start; min-width: 0 }
+.panel ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .3rem; font-size: .93rem }
+pre { margin: 0; background: var(--chip-bg); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem .9rem; overflow-x: auto; font: .84rem/1.55 var(--f-mono) }
+footer { padding-block: 2rem 3rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .86rem }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">mf-inspiral · handover build · 10 Dec 2026</div>
+    <h1>One manager, <span>eleven specialists</span>, one LLM Wiki.</h1>
+    <canvas id="chirp" aria-hidden="true"></canvas>
+    <p class="lede">The GPU matched-filtering project now hands over as a working team. Open Claude Code in the repo and a Manager agent briefs you, routes work to specialists sized to each job, and holds every approval the shared machine's rules require. The team's memory is an LLM Wiki built on Andrej Karpathy's pattern. Immutable raw sources are compiled by the agents into linked pages. Answers worth keeping get filed back, so the memory compounds instead of being re-derived from scratch.</p>
+    <div class="stats">
+      <div class="stat"><b>11</b><span>specialist agents</span></div>
+      <div class="stat"><b>__SKILLS__</b><span>skills (10 project, 3 Obsidian)</span></div>
+      <div class="stat"><b>__NOTES__</b><span>wiki pages</span></div>
+      <div class="stat"><b>__RAW__</b><span>raw sources</span></div>
+      <div class="stat"><b>__LINKS__</b><span>links in the graph</span></div>
+      <div class="stat"><b>__LINT__</b><span>lint errors</span></div>
+    </div>
+  </header>
+
+  <section id="architecture">
+    <div class="sec-head">
+      <div class="eyebrow">Architecture</div>
+      <h2>Everything goes through the Manager</h2>
+      <p>Subagents can't talk to the user. Every approval therefore sits with the Manager: seeing a session script, leaving the sandbox, committing, publishing. That also guarantees only one GPU session runs at a time.</p>
+    </div>
+    <div class="arch">
+      <svg viewBox="0 0 1080 470" role="img" aria-label="The user talks to the Manager. The Manager briefs three tiers of specialists, Haiku, Sonnet and Opus, which all read the shared vault and docs.">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill: var(--muted)"/></marker></defs>
+        <rect x="455" y="12" width="170" height="44" rx="22" style="fill: none; stroke: var(--user); stroke-width: 2"/>
+        <text x="540" y="40" text-anchor="middle" font-weight="600">You (the user)</text>
+        <path class="flow" d="M540 56 L540 92" marker-end="url(#ar)" marker-start="url(#ar)"/>
+        <text x="552" y="80" class="small">asks · approves</text>
+        <rect x="390" y="94" width="300" height="70" rx="10" style="fill: var(--panel); stroke: var(--user); stroke-width: 2.5"/>
+        <text x="540" y="124" text-anchor="middle" font-weight="700" font-size="18">Manager</text>
+        <text x="540" y="146" text-anchor="middle" class="small">CLAUDE.md · routes · approvals · launches · commits</text>
+        <path class="flow" d="M450 164 C 300 190, 190 196, 180 224" marker-end="url(#ar)"/>
+        <path class="flow" d="M540 164 L540 224" marker-end="url(#ar)"/>
+        <path class="flow" d="M630 164 C 780 190, 890 196, 900 224" marker-end="url(#ar)"/>
+        <text x="540" y="204" text-anchor="middle" class="small">briefs: goal · inputs · ruled out · deliverable · scope</text>
+
+        <rect x="20" y="226" width="320" height="150" rx="10" class="box" style="stroke: var(--haiku)"/>
+        <text x="40" y="252" font-weight="700" style="fill: var(--haiku)">HAIKU · fast, cheap, read-only</text>
+        <text x="40" y="280">librarian: facts with sources</text>
+        <text x="40" y="304">steward: status card</text>
+        <text x="40" y="328">verifier: every number checked</text>
+        <text x="40" y="360" class="small">lookups and checks, run often</text>
+
+        <rect x="370" y="226" width="340" height="150" rx="10" class="box" style="stroke: var(--sonnet)"/>
+        <text x="390" y="252" font-weight="700" style="fill: var(--sonnet)">SONNET · production work</text>
+        <text x="390" y="280">pycbc-oracle · bench-planner · writer</text>
+        <text x="390" y="304">curator · gatekeeper · tutor</text>
+        <text x="390" y="336" class="small">code reading, session scripts, prose,</text>
+        <text x="390" y="354" class="small">vault edits, rule review, teaching</text>
+
+        <rect x="740" y="226" width="320" height="150" rx="10" class="box" style="stroke: var(--opus)"/>
+        <text x="760" y="252" font-weight="700" style="fill: var(--opus)">OPUS · high stakes</text>
+        <text x="760" y="280">mf-engineer: bit-identical code</text>
+        <text x="760" y="304">results-analyst: numbers for</text>
+        <text x="760" y="324">the advisor</text>
+        <text x="760" y="360" class="small">where a mistake is expensive</text>
+
+        <path class="flow" d="M180 376 L180 408" marker-end="url(#ar)"/>
+        <path class="flow" d="M540 376 L540 408" marker-end="url(#ar)"/>
+        <path class="flow" d="M900 376 L900 408" marker-end="url(#ar)"/>
+        <rect x="20" y="410" width="1040" height="50" rx="10" style="fill: var(--chip-bg); stroke: var(--rule)"/>
+        <text x="540" y="432" text-anchor="middle" font-weight="600">Shared memory: LLM Wiki in vault/ (raw/ sources → wiki/ pages · index.md · log.md · schema CLAUDE.md) · .claude/skills/</text>
+        <text x="540" y="451" text-anchor="middle" class="small">ingest · query (answers filed back) · lint: raw is never edited · a changed source is flagged for re-ingest</text>
+      </svg>
+    </div>
+  </section>
+
+  <section id="team">
+    <div class="sec-head">
+      <div class="eyebrow">The team</div>
+      <h2>What each agent does, and why it runs on that model</h2>
+      <p>The roles come from the work itself. A review of about 90 past requests (28 Oct to 10 Dec) found the main kinds: approving plans, running sessions, summarising results, git hygiene, docs and slides, decisions from meetings, and handover. Six agents never write. Writers own separate files, and the checks are done by agents that didn't do the work.</p>
+    </div>
+    <div class="manager">
+      <div style="display:flex;gap:.7rem;align-items:center;flex-wrap:wrap"><span class="badge b-user">Your model</span><h3 style="font-family:var(--f-mono);font-weight:500">Manager</h3><span class="mono" style="color:var(--muted)">CLAUDE.md</span></div>
+      <p>The only voice you deal with. It runs the session-start briefing, briefs specialists with a goal, inputs, deliverable and scope, and runs independent agents in parallel. It's the only agent that launches a GPU session (one approved background command, no polling), commits (when told, repo identity, no push) or publishes. When a sandbox, hook or deny rule blocks something, it stops and asks instead of routing around it.</p>
+    </div>
+    <div class="tiers" id="tiers"></div>
+  </section>
+
+  <section id="pipelines">
+    <div class="sec-head">
+      <div class="eyebrow">Pipelines</div>
+      <h2>How work moves through the team</h2>
+      <p>Dashed steps are approvals that only you can give. Border colours show the model tier of each step.</p>
+    </div>
+    <div class="pipes">
+      <div class="pipe"><h3>A measurement on the GPU</h3><ol class="steps">
+        <li><span class="step s">bench-planner writes script + plan</span></li><li><span class="step s">gatekeeper: PASS / BLOCK</span></li><li><span class="step gate">you see the script, approve</span></li><li><span class="step">Manager launches one background command</span></li><li><span class="step">wait for SESSION DONE, no polling</span></li><li><span class="step o">results-analyst writes the doc</span></li><li><span class="step h">verifier checks every number</span></li><li><span class="step s">curator updates the vault</span></li></ol></div>
+      <div class="pipe"><h3>A code change</h3><ol class="steps">
+        <li><span class="step gate">you approve a proposed fix</span></li><li><span class="step o">mf-engineer implements, proves bit-identical</span></li><li><span class="step s">gatekeeper reviews the diff</span></li><li><span class="step">measurement pipeline times it</span></li><li><span class="step s">curator marks it applied</span></li></ol></div>
+      <div class="pipe"><h3>An update for the advisor</h3><ol class="steps">
+        <li><span class="step h">librarian gathers numbers</span></li><li><span class="step o">results-analyst fills gaps</span></li><li><span class="step s">writer drafts</span></li><li><span class="step h">verifier checks</span></li><li><span class="step gate">you decide to publish or commit</span></li></ol></div>
+      <div class="pipe"><h3>A meeting transcript</h3><ol class="steps">
+        <li><span class="step s">writer: minutes + proposed decisions</span></li><li><span class="step gate">you confirm the wording</span></li><li><span class="step">docs/decisions.md</span></li><li><span class="step s">curator: decision notes, closes open items</span></li></ol></div>
+      <div class="pipe"><h3>Every work session</h3><ol class="steps">
+        <li><span class="step h">steward status card</span></li><li><span class="step">kg.py status + NEXT-SESSION</span></li><li><span class="step">briefing with next steps</span></li><li><span class="step">… the work …</span></li><li><span class="step s">curator: vault + NEXT-SESSION</span></li><li><span class="step">lint at 0 errors</span></li><li><span class="step gate">commit only if you say so</span></li></ol></div>
+    </div>
+  </section>
+
+  <section id="wiki">
+    <div class="sec-head">
+      <div class="eyebrow">The memory</div>
+      <h2>An LLM Wiki, on Karpathy's pattern</h2>
+      <p>The agents don't search the documents from scratch on every question. They keep a persistent wiki that sits between the raw sources and the questions. Obsidian is the IDE, the agents are the programmers, and the wiki is the codebase. You curate sources and ask questions; the agents do the summarising, cross-referencing, filing and bookkeeping.</p>
+    </div>
+    <div class="two" style="margin-bottom:1.2rem">
+      <div class="panel"><span class="eyebrow">Layer 1 · raw/</span><h3>Immutable sources</h3><p style="font-size:.93rem">Mirrors of all 29 project docs (28 in docs/ plus the experiments README), one file per benchmark run folder (16), the session-history lessons and the rules snapshot: __RAW__ files. Only <code>kg.py raw-sync</code> writes here, and it redacts other accounts' process details from the logs. Agents read raw files and never edit them.</p></div>
+      <div class="panel"><span class="eyebrow">Layer 2 · wiki/</span><h3>Compiled pages</h3><p style="font-size:.93rem">__NOTES__ pages, owned by the curator agent: the overview, one summary page per raw source (each records its source's sha256), then entities, concepts, decisions, meetings, open items, problems, guides, agents and analyses. Plus <code>index.md</code>, the catalog every query reads first, and <code>log.md</code>, the append-only history.</p></div>
+      <div class="panel"><span class="eyebrow">Layer 3 · CLAUDE.md</span><h3>The schema</h3><p style="font-size:.93rem"><code>vault/CLAUDE.md</code> sets the folders, page types, frontmatter and the three workflows. Claude Code loads it whenever an agent works in the vault. It changes only with you.</p></div>
+    </div>
+    <div class="pipes">
+      <div class="pipe"><h3>Ingest: a doc or run changes</h3><ol class="steps">
+        <li><span class="step">kg.py raw-sync lists NEW / CHANGED</span></li><li><span class="step s">curator reads the source in full</span></li><li><span class="step gate">takeaways discussed with you</span></li><li><span class="step s">summary page written or updated</span></li><li><span class="step s">10–15 related pages updated</span></li><li><span class="step">stamp · index · log</span></li></ol></div>
+      <div class="pipe"><h3>Query: a question</h3><ol class="steps">
+        <li><span class="step h">librarian reads index.md</span></li><li><span class="step h">opens the pages, then raw for exact numbers</span></li><li><span class="step">answer with citations</span></li><li><span class="step s">worth keeping? filed back as "Q - …"</span></li><li><span class="step">index · log</span></li></ol></div>
+      <div class="pipe"><h3>Lint: a health check</h3><ol class="steps">
+        <li><span class="step">kg.py lint: broken links, re-ingest, never ingested, orphans, stale</span></li><li><span class="step s">LLM pass: contradictions, stale claims, missing pages, data gaps</span></li><li><span class="step">"Lint - date" page + log</span></li></ol></div>
+    </div>
+    <div class="two" style="margin-top:1.2rem">
+      <div class="panel"><h3>Already compounding</h3><ul>
+        <li><b>4 answers filed back:</b> why hierarchical GPU is slower than peak, whether hierarchical mode loses real events, the best use of one Mac mini, and the hierarchical filter explained like you're 5.</li>
+        <li><b>A Marp slide deck</b> for the advisor, built from the wiki.</li>
+        <li><b>The first lint report:</b> 19 contradictions between docs, 8 stale claims and 9 data gaps. The query pass caught one wrong page claim, and the verifier caught 9 overstated or unlabelled numbers in the new answers. All were fixed.</li>
+        <li><b>A test run of the loop:</b> editing the design doc made <code>raw-sync</code> flag it, and it was re-ingested, stamped and logged.</li>
+      </ul></div>
+      <div class="panel"><h3>The log</h3>
+<pre>$ grep "^## \[" vault/log.md | tail -4
+__LOGTAIL__</pre>
+        <p style="font-size:.88rem;color:var(--muted)">__LOGCOUNT__ entries: when each doc entered the repo, every ingest, every filed query, every lint pass.</p></div>
+    </div>
+  </section>
+
+  <section id="graph-section">
+    <div class="sec-head">
+      <div class="eyebrow">The knowledge graph</div>
+      <h2>The project's memory, as the agents see it</h2>
+      <p>This is the real wiki: every page, every raw source (grey) and every link, laid out by link structure. Each raw source connects to its summary page. Big nodes are hubs. Search to highlight, click a folder in the legend to hide it, and tap a node to read its summary. The same graph opens in Obsidian's Graph view, and <code>tools/kg.py</code> gives agents search, backlinks, neighbourhoods and paths from the terminal.</p>
+    </div>
+    <div class="graph-box">
+      <div class="graph-tools">
+        <input id="q" type="search" placeholder="Search notes: hierarchical, gate, 5000…" aria-label="Search notes">
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="graph-area">
+        <canvas id="graph" aria-label="Force-directed graph of the vault notes and links"></canvas>
+        <div class="note-panel" id="panel"><b>Tap a node</b><span class="meta">or search above</span><span>Hubs include Decision log, Hierarchical filter, Working rules and Open items.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills">
+    <div class="sec-head">
+      <div class="eyebrow">Skills</div>
+      <h2>Procedures that run the same way every time</h2>
+      <p>Skills live in <code>.claude/skills/</code>, so anyone who clones the repo gets them. Each one encodes rules the user taught over six weeks.</p>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Skill</th><th>Runs when</th><th>What it encodes</th></tr></thead>
+      <tbody>
+        <tr><td>session-start</td><td>the start of every conversation</td><td>status card, vault status, NEXT-SESSION; a 10-line briefing; never starts GPU work by itself</td></tr>
+        <tr><td>session-end</td><td>"wrap up", handover</td><td>curator ingest, NEXT-SESSION under a page, lint at 0, commit only if told, never push</td></tr>
+        <tr><td>onboard-me</td><td>a newcomer, "explain X"</td><td>tutor-led reading path at three depths, quizzes, safe first tasks</td></tr>
+        <tr><td>gpu-session</td><td>anything on the Metal GPU, or timed</td><td>plan → gatekeeper → your approval → one background command → no polling → analysis; stop rules</td></tr>
+        <tr><td>filter-step-benchmark</td><td>any speed-up or projection</td><td>the filter step defined the same way for every path; same-session timing; mean of 3; projections labelled</td></tr>
+        <tr><td>trigger-retention</td><td>comparing outputs</td><td>bit-identical vs pass criterion vs physics check; retention by band; how to report hierarchical mode's loss</td></tr>
+        <tr><td>results-writeup</td><td>anything in docs/</td><td>plain-English lead, exact numbers with conditions, "unknown" over guesses, provenance</td></tr>
+        <tr><td>capano-update</td><td>meetings, talks, transcripts</td><td>what changed, headline numbers, what failed, decisions needed; minutes into decisions</td></tr>
+        <tr><td>knowledge-vault</td><td>memory, sources, questions</td><td>the LLM Wiki workflows: ingest (raw-sync, summary page, 10–15 page updates, stamp, index, log), query (index first, file answers back), lint</td></tr>
+        <tr><td>empire-rules</td><td>sandbox, git, packages, blocks</td><td>other users untouchable; stop and ask on a block; the GPU-only sandbox exception; repo identity; you push</td></tr>
+        <tr><td>obsidian-markdown · obsidian-bases · json-canvas</td><td>Obsidian syntax</td><td>vendored unmodified from kepano/obsidian-skills (MIT), reviewed before install</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="build">
+    <div class="sec-head">
+      <div class="eyebrow">How it was built</div>
+      <h2>The build, step by step</h2>
+      <p>The build ran in one session, with agents in parallel wherever the work could be split without overlap.</p>
+    </div>
+    <ol class="log">
+      <li><span class="eyebrow">1 · Learn from the history</span><p>A Sonnet agent mined the two session transcripts (about 30 MB, 28 Oct to 10 Dec). It pulled out the user's standing rules, their corrections and why they made them, recurring workflows, writing-style rules, technical pitfalls, and how often each kind of request came up. That report shaped every agent boundary and skill.</p></li>
+      <li><span class="eyebrow">2 · Fix the memory format first</span><p>The vault conventions came before any note was written: note format, types and statuses, and a registry of every note name. That let four agents write in parallel without breaking each other's links. <code>tools/kg.py</code> (standard library only) was written alongside, with a lint that fails on broken links and flags stale notes.</p></li>
+      <li><span class="eyebrow">3 · Build the vault in parallel</span><p>Four builders, each owning separate folders, read the 28 docs, the code, the 19 session scripts and 16 run folders: Project and Concepts (Sonnet), Code, Problems and Runbooks (Sonnet), Results (Opus, because the numbers matter most), and Decisions, Meetings, Open items and Sessions (Sonnet). Every number has a source, and conflicts between docs are recorded in the notes rather than silently resolved.</p></li>
+      <li><span class="eyebrow">4 · Extract, don't invent</span><p>A session template was distilled from the scripts that actually ran (quiet check, swap check, stop, bit-identity, SESSION DONE). The Obsidian skills were downloaded, reviewed, then installed byte for byte (checked with <code>cmp</code>).</p></li>
+      <li><span class="eyebrow">5 · Write the team</span><p>The Manager (CLAUDE.md), 11 agent definitions, 10 project skills, the design doc with briefing templates, ONBOARDING.md, the agent notes in the vault and a Home map.</p></li>
+      <li><span class="eyebrow">6 · Rebuild the memory on Karpathy's LLM Wiki</span><p>On review, the vault was rebuilt on Andrej Karpathy's LLM Wiki pattern. Sources moved into an immutable <code>raw/</code> layer, and pages were reorganised by role under <code>wiki/</code>, with names kept so every link held. A schema, an index and an append-only log were added. <code>kg.py</code> gained raw-sync, stamp, index, log and re-ingest detection. The query workflow filed its first answers, and the first lint pass was written up.</p></li>
+      <li><span class="eyebrow">7 · Check the team with itself</span><p>The new verifier definition checked every number in the skills against the docs, and the gatekeeper definition reviewed the template, the Manager, the skills and the agent boundaries against the machine's hard rules. Their findings were fixed, the vault linted to 0 errors, and the test suite (including "the real vault lints clean") passes.</p></li>
+    </ol>
+  </section>
+
+  <section id="safety">
+    <div class="sec-head">
+      <div class="eyebrow">Rules and limits</div>
+      <h2>Built inside the machine's rules</h2>
+    </div>
+    <div class="two">
+      <div class="panel"><h3>Enforced by the design</h3><ul>
+        <li>Other users' files and processes are untouchable. The quiet check only reads <code>top</code>, inside the session script.</li>
+        <li>Only the Manager leaves the sandbox, and only for Metal GPU work you've approved.</li>
+        <li>One GPU session at a time. Nothing else runs while it does, and nobody polls.</li>
+        <li>A block by the sandbox, a hook or a deny rule means stop and ask. No agent routes around it.</li>
+        <li>Commits only when you say so, with the repo identity and no trailers. You push.</li>
+        <li>Speed-ups on the filter step only, projections labelled, failures stated as decisions for the advisor.</li>
+      </ul></div>
+      <div class="panel"><h3>Deliberately not done</h3><ul>
+        <li>No user-level settings, hooks, agents or permission rules changed. Everything lives in the repo and travels with a clone.</li>
+        <li>No automation that runs code by itself. The rituals are skills the Manager follows.</li>
+        <li>No GPU runs, code changes or commits during the build.</li>
+        <li>Two Obsidian skills (<code>obsidian-cli</code>, <code>obsidian-headless</code>) were left out: they need the Obsidian app or Node tools, which empire doesn't have.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="sec-head">
+      <div class="eyebrow">For the next person</div>
+      <h2>From login to productive</h2>
+    </div>
+    <div class="two">
+      <div class="panel"><h3>First hour</h3>
+<pre>cd ~/projects/mf-inspiral
+python3 tests/test_kg.py
+claude
+&gt; onboard me</pre>
+        <p style="font-size:.93rem">The Manager briefs you, the tutor builds your reading path, and the vault opens in Obsidian from <code>vault/</code>. Full steps are in <code>ONBOARDING.md</code>.</p></div>
+      <div class="panel"><h3>Where everything lives</h3>
+        <div class="tbl" style="border:0"><table>
+          <tbody>
+            <tr><td>Manager</td><td><code>CLAUDE.md</code></td></tr>
+            <tr><td>Agents</td><td><code>.claude/agents/</code> (11)</td></tr>
+            <tr><td>Skills</td><td><code>.claude/skills/</code> (__SKILLS__)</td></tr>
+            <tr><td>Design</td><td><code>docs/ORCHESTRATION.md</code></td></tr>
+            <tr><td>Memory</td><td><code>vault/</code> · <code>tools/kg.py</code></td></tr>
+            <tr><td>Truth</td><td><code>docs/</code> (results, decisions, handover)</td></tr>
+            <tr><td>Sessions</td><td><code>sessions/TEMPLATE-session.zsh</code></td></tr>
+          </tbody></table></div></div>
+    </div>
+  </section>
+
+  <footer>Built 10 Dec 2026 for the mf-inspiral handover. The memory follows Andrej Karpathy's "LLM Wiki" idea (gist, April 2026). Gravitational-wave matched filtering on an Apple M2 GPU, measured against stock PyCBC. Agent counts, skill counts and the graph are taken from the repo at build time.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+const GRAPH = /*GRAPH_DATA*/null;
+const AGENTS = [
+  {tier:"haiku", name:"librarian", goal:"The exact fact, with its source, fast. First stop for \"what do we know about X\".", writes:"nothing (read-only)", why:"Retrieval through kg.py and grep is mechanical and frequent. The docs supply the facts, not the model.", used:"advisor packs, any lookup"},
+  {tier:"haiku", name:"steward", goal:"A status card in under a minute: git, environment versions, disk and caches, last session, vault health.", writes:"nothing (read-only)", why:"A fixed checklist of read-only commands. It says plainly what it can't see from inside the sandbox.", used:"session start, before planning, before a commit"},
+  {tier:"haiku", name:"verifier", goal:"Every number in a draft matches its source, under the same conditions.", writes:"nothing (read-only)", why:"Literal comparison. A different, cheaper model than the author keeps the check independent.", used:"after every results doc and advisor pack"},
+  {tier:"sonnet", name:"pycbc-oracle", goal:"How stock pycbc_inspiral and the matchedfilter library actually work, with file:line.", writes:"nothing (read-only)", why:"Reading two large, unfamiliar codebases accurately.", used:"code changes, investigations"},
+  {tier:"sonnet", name:"bench-planner", goal:"A self-contained session script and a one-page plan you can approve in one read.", writes:"~/benchmark-runs/*-session.zsh, docs/plan-*.md", why:"Templated but detail-heavy: memory pre-flight, runtime estimate, stop rules, verification.", used:"the start of every measurement"},
+  {tier:"sonnet", name:"writer", goal:"Documents a busy advisor can act on in one read, in the house style.", writes:"docs/*.md named in the brief", why:"Clear prose under strict style rules, at a fraction of Opus's cost.", used:"updates, slides, minutes, handover"},
+  {tier:"sonnet", name:"curator", goal:"The vault and NEXT-SESSION always say what is true now, with lint at 0 errors.", writes:"vault/, docs/NEXT-SESSION.md", why:"Structured edits across many notes, with discipline.", used:"after every session, result or decision"},
+  {tier:"sonnet", name:"gatekeeper", goal:"Catch rule breaks before they happen. Returns PASS or BLOCK with exact fixes.", writes:"nothing (read-only)", why:"Judging scripts and diffs against the hard rules needs more than pattern matching.", used:"before a launch, commit, push or publish"},
+  {tier:"sonnet", name:"tutor", goal:"A newcomer productive fast, at any depth from \"like I'm 5\" to file:line.", writes:"nothing (read-only)", why:"Teaching needs accurate content and good explanations at several levels.", used:"onboarding, \"explain X\""},
+  {tier:"opus", name:"mf-engineer", goal:"Approved code changes that keep outputs bit-identical, with a test that proves it.", writes:"mf_fast/, tools/, tests/", why:"Numerical code: a subtle change in precision, ordering or batching breaks identity with stock.", used:"proposed fixes, new tools"},
+  {tier:"opus", name:"results-analyst", goal:"Numbers the advisor can trust: traceable, labelled measured or projected, \"unknown\" when the data can't say.", writes:"results docs in docs/", why:"Every claim reaches the advisor. It reconciles conflicting docs and refuses unverified causes.", used:"after every session"}
+];
+const TIERS = [
+  {k:"haiku", label:"Haiku", note:"Fast and cheap, run often. All three are read-only."},
+  {k:"sonnet", label:"Sonnet", note:"Production work: code reading, scripts, prose, memory, review, teaching."},
+  {k:"opus", label:"Opus", note:"Where a mistake is expensive: numerical code, and numbers that go to the advisor."}
+];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+document.getElementById("tiers").innerHTML = TIERS.map(t => `
+  <div><div class="tier-head"><span class="badge b-${t.k}">${t.label}</span><p>${t.note}</p></div>
+  <div class="cards">${AGENTS.filter(a => a.tier === t.k).map(a => `
+    <article class="card t-${a.tier}"><h3>${esc(a.name)}</h3><p class="goal">${esc(a.goal)}</p>
+      <dl><dt>Writes</dt><dd>${esc(a.writes)}</dd><dt>Why ${t.label}</dt><dd>${esc(a.why)}</dd><dt>Used in</dt><dd>${esc(a.used)}</dd></dl>
+    </article>`).join("")}</div></div>`).join("");
+
+/* chirp strip: a gravitational-wave chirp drawn from the theme accent */
+(function chirp(){
+  const c = document.getElementById("chirp"), ctx = c.getContext("2d");
+  function draw(){
+    const w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
+    c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+    const cs = getComputedStyle(document.documentElement);
+    const rule = cs.getPropertyValue("--rule").trim(), acc = cs.getPropertyValue("--accent").trim();
+    ctx.strokeStyle = rule; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.stroke();
+    ctx.strokeStyle = acc; ctx.lineWidth = 1.6; ctx.beginPath();
+    const tc = 0.86;
+    for (let x = 0; x <= w; x++) {
+      const t = x / w; let y;
+      if (t < tc) { const tau = tc - t; y = Math.pow(0.02 / (tau + 0.02), 0.25) * Math.cos(160 * Math.pow(tau, 0.625)); }
+      else { const d = (t - tc) / (1 - tc); y = Math.exp(-d * 9) * Math.cos(d * 70); }
+      const yy = h/2 - y * (h/2 - 6);
+      x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy);
+    }
+    ctx.stroke();
+  }
+  draw(); addEventListener("resize", draw);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", draw);
+  new MutationObserver(draw).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+})();
+
+/* knowledge graph */
+(function graph(){
+  if (!GRAPH || !window.d3) { document.getElementById("panel").innerHTML = "<b>Graph unavailable</b><span>The graph library didn't load.</span>"; return; }
+  const FOLDERS = ["Raw sources","sources","entities","concepts","decisions","meetings","open","problems","guides","analyses","agents","(root)"];
+  const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const PAL = {"Raw sources":"#9aa3ad","sources":"#2f7fc1","entities":"#b08d12","concepts":"#2e9e5b","decisions":"#b0413e","meetings":"#c2601e","open":"#d1493f","problems":"#7d8590","guides":"#4a5d7a","analyses":"#8a46a0","agents":"#16927f","(root)":"#c8691c"};
+  const canvas = document.getElementById("graph"), ctx = canvas.getContext("2d");
+  const nodes = GRAPH.nodes.map(n => ({...n})), links = GRAPH.links.map(([s,t]) => ({source:s, target:t}));
+  const nbrs = nodes.map(() => new Set());
+  links.forEach(l => { nbrs[l.source].add(l.target); nbrs[l.target].add(l.source); });
+  const hidden = new Set(); let query = "", sel = null, hover = null;
+  const legend = document.getElementById("legend");
+  const present = FOLDERS.filter(f => nodes.some(n => n.f === f));
+  legend.innerHTML = present.map(f => `<button type="button" aria-pressed="true" data-f="${f}"><i style="background:${PAL[f]}"></i>${f} (${nodes.filter(n=>n.f===f).length})</button>`).join("");
+  legend.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const f = b.dataset.f; hidden.has(f) ? hidden.delete(f) : hidden.add(f); b.setAttribute("aria-pressed", !hidden.has(f)); draw(); });
+  let W = 0, H = 0, tf = d3.zoomIdentity;
+  const r = n => 3 + Math.sqrt(n.d) * 1.9;
+  const sim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).distance(46).strength(.25))
+    .force("charge", d3.forceManyBody().strength(-70).distanceMax(380))
+    .force("x", d3.forceX().strength(.045)).force("y", d3.forceY().strength(.06))
+    .force("collide", d3.forceCollide().radius(n => r(n) + 2))
+    .alphaDecay(.03).on("tick", draw);
+  function size(){ const dpr = window.devicePixelRatio || 1; W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W*dpr; canvas.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); draw(); }
+  const vis = n => !hidden.has(n.f);
+  const match = n => query && (n.id.toLowerCase().includes(query) || (n.s||"").toLowerCase().includes(query));
+  function draw(){
+    if (!W) return;
+    ctx.save(); ctx.clearRect(0,0,W,H); ctx.translate(W/2 + tf.x, H/2 + tf.y); ctx.scale(tf.k, tf.k);
+    const focus = sel ?? hover; const fn = focus != null ? nbrs[focus.index] : null;
+    ctx.lineWidth = .6 / Math.sqrt(tf.k);
+    ctx.strokeStyle = cssVar("--rule");
+    ctx.beginPath();
+    for (const l of links) { if (!vis(l.source) || !vis(l.target)) continue; if (fn && l.source !== focus && l.target !== focus) continue; ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); }
+    if (fn) { ctx.strokeStyle = cssVar("--muted"); ctx.lineWidth = 1.1 / Math.sqrt(tf.k); }
+    ctx.stroke();
+    if (!fn) { ctx.globalAlpha = 1; }
+    for (const n of nodes) {
+      if (!vis(n)) continue;
+      const dim = (fn && n !== focus && !fn.has(n.index)) || (query && !match(n));
+      ctx.globalAlpha = dim ? .14 : 1;
+      ctx.beginPath(); ctx.arc(n.x, n.y, r(n), 0, 2*Math.PI); ctx.fillStyle = PAL[n.f] || "#888"; ctx.fill();
+      if (n === focus || match(n)) { ctx.lineWidth = 2/tf.k; ctx.strokeStyle = cssVar("--ink"); ctx.stroke(); }
+    }
+    ctx.globalAlpha = 1; ctx.fillStyle = cssVar("--ink"); ctx.font = `${11/Math.sqrt(tf.k)}px "IBM Plex Sans", system-ui, sans-serif`;
+    for (const n of nodes) {
+      if (!vis(n)) continue;
+      const show = n.d >= 16 || n === focus || (fn && fn.has(n.index)) || match(n) || tf.k > 2.2;
+      if (show && !(query && !match(n) && n !== focus)) ctx.fillText(n.id, n.x + r(n) + 2, n.y + 3);
+    }
+    ctx.restore();
+  }
+  function pick(ev){ const [mx,my] = d3.pointer(ev, canvas); const x = (mx - W/2 - tf.x)/tf.k, y = (my - H/2 - tf.y)/tf.k; let best = null, bd = 1e9; for (const n of nodes) { if (!vis(n)) continue; const d = (n.x-x)**2 + (n.y-y)**2, rad = r(n) + 6 / tf.k; if (d < bd && d < rad * rad) { bd = d; best = n; } } return best; }
+  const panel = document.getElementById("panel");
+  function show(n){ if (!n) { panel.innerHTML = `<b>Tap a node</b><span class="meta">${nodes.length} notes · ${links.length} links</span><span>Hubs include Decision log, Hierarchical filter, Working rules and Open items.</span>`; return; }
+    const ns = [...nbrs[n.index]].map(i => nodes[i]).sort((a,b)=>b.d-a.d).slice(0,6).map(m=>esc(m.id)).join(" · ");
+    panel.innerHTML = `<b>${esc(n.id)}</b><span class="meta">${esc(n.f)} · ${esc(n.t)} · ${n.d} backlinks · vault/${esc(n.p)}</span><span>${esc(n.s||"")}</span><span class="meta">linked: ${ns}</span>`; }
+  d3.select(canvas).call(d3.zoom().scaleExtent([.25, 6]).on("zoom", e => { tf = e.transform; draw(); }))
+    .on("mousemove", ev => { const n = pick(ev); if (n !== hover) { hover = n; if (!sel) show(n); draw(); } })
+    .on("click", ev => { sel = pick(ev); show(sel); draw(); });
+  document.getElementById("q").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); const hit = nodes.find(match); if (hit && query.length > 2) show(hit); draw(); });
+  addEventListener("resize", size); size();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { sim.stop(); for (let i = 0; i < 300; i++) sim.tick(); draw(); }
+  new MutationObserver(draw).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+})();
+</script>

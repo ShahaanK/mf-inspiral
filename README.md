@@ -1,5 +1,9 @@
 # mf-inspiral
 
+> **Start here:** `HANDOFF.md`, the complete handoff guide for any skill level. `ONBOARDING.md` is the short first-hour version. For the current state, see `docs/NEXT-SESSION.md`. Project memory is an LLM Wiki (Karpathy's pattern) in `vault/`: immutable `raw/` sources, compiled `wiki/` pages, the catalog in `vault/index.md`, and the schema in `vault/CLAUDE.md`. It opens in Obsidian. In Claude Code, the Manager agent (`CLAUDE.md`) and its team (`.claude/agents/`, `docs/ORCHESTRATION.md`) take you from there.
+>
+> Since 28 Oct 2026 the main work is **`mf_fast`** (`bin/mf_fast`, `mf_fast/`), fast batched matched filtering on the M2 GPU. The description below is the original CPU drop-in, `mf_inspiral`, which is kept as the validated reference.
+
 A pycbc_inspiral-compatible executable that computes SNR-only triggers, using
 the [matchedfilter](https://github.com/ahnitz/matchedfilter) package for the
 correlation, threshold and per-segment clustering. Everything else (data

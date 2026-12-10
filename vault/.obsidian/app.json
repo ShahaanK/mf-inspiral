@@ -1,0 +1,11 @@
+{
+  "alwaysUpdateLinks": true,
+  "newFileLocation": "folder",
+  "newFileFolderPath": "wiki",
+  "attachmentFolderPath": "raw/assets",
+  "showFrontmatter": true,
+  "userIgnoreFilters": [
+    "_graph/",
+    "_templates/"
+  ]
+}

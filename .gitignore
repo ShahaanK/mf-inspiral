@@ -1,2 +1,7 @@
 __pycache__/
 *.pyc
+
+# Obsidian per-user state
+vault/.obsidian/workspace*.json
+vault/.obsidian/cache
+.vendor-in/
