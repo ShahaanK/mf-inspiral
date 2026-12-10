@@ -31,4 +31,4 @@ Compare an output with a pycbc_inspiral reference:
 python tools/compare_triggers.py REFERENCE.hdf NEW.hdf
 ```
 
-Licence: not yet decided.
+Licence: MIT (see `LICENSE`). The vendored Obsidian skills in `.claude/skills/` keep their own MIT licence.
